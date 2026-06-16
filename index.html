@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BQML Internal Analyst Training v7 — 수강생 워크시트</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2933; --muted:#6b7280;
+    --line:#dfe3e8; --accent:#2563eb; --accent-soft:#eef3ff;
+    --th:#f0f3f8; --warn:#b91c1c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+    line-height:1.55; font-size:15px;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:24px 18px 120px;}
+  header.page{
+    background:linear-gradient(135deg,#2563eb,#1e40af);
+    color:#fff; border-radius:16px; padding:26px 28px; margin-bottom:22px;
+    box-shadow:0 6px 20px rgba(37,99,235,.25);
+  }
+  header.page h1{margin:0 0 6px; font-size:22px;}
+  header.page p{margin:4px 0; opacity:.92; font-size:13.5px;}
+  .toolbar{
+    position:sticky; top:0; z-index:50; display:flex; gap:8px; flex-wrap:wrap;
+    background:rgba(244,246,249,.92); backdrop-filter:blur(6px);
+    padding:12px 0; margin-bottom:14px; border-bottom:1px solid var(--line);
+  }
+  button{
+    font:inherit; cursor:pointer; border:1px solid var(--line);
+    background:#fff; color:var(--ink); border-radius:9px; padding:9px 14px;
+    transition:.15s; font-size:13.5px;
+  }
+  button:hover{border-color:var(--accent); color:var(--accent);}
+  button.primary{background:var(--accent); color:#fff; border-color:var(--accent);}
+  button.primary:hover{background:#1d4ed8; color:#fff;}
+  .save-state{margin-left:auto; align-self:center; font-size:12.5px; color:var(--muted);}
+  section.card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:20px 22px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,.04);
+  }
+  section.card > h2{
+    margin:0 0 4px; font-size:18px; color:var(--accent);
+    border-bottom:2px solid var(--accent-soft); padding-bottom:8px;
+  }
+  h3{margin:22px 0 10px; font-size:15.5px;}
+  .note{
+    background:var(--accent-soft); border-left:4px solid var(--accent);
+    padding:10px 14px; border-radius:8px; font-size:13px; color:#374151; margin:10px 0 18px;
+  }
+  .note ul{margin:6px 0 0; padding-left:20px;}
+  .field{margin:12px 0;}
+  .field > label{display:block; font-weight:600; margin-bottom:5px; font-size:14px;}
+  textarea, input[type=text]{
+    width:100%; border:1px solid var(--line); border-radius:8px;
+    padding:9px 11px; font:inherit; font-size:14px; background:#fff; resize:vertical;
+  }
+  textarea{min-height:48px;}
+  textarea:focus, input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+  table{width:100%; border-collapse:collapse; margin:10px 0 6px; font-size:13.5px;}
+  th,td{border:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top;}
+  th{background:var(--th); font-weight:600;}
+  td.label{background:#fafbfc; font-weight:600; width:auto; white-space:nowrap;}
+  table textarea{min-height:38px;}
+  table input[type=text]{padding:6px 8px;}
+  .center{text-align:center;}
+  select{font:inherit; font-size:13.5px; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; width:100%;}
+  .checkcell{text-align:center;}
+  .checkcell input{transform:scale(1.25); cursor:pointer;}
+  .add-row{margin:4px 0 0;}
+  .add-row button{padding:6px 12px; font-size:12.5px;}
+  .warn{color:var(--warn); font-weight:600;}
+  footer{text-align:center; color:var(--muted); font-size:12px; margin-top:30px;}
+  @media print{
+    @page{ margin:14mm; }
+    .toolbar{display:none;}
+    body{background:#fff; font-size:12pt; line-height:1.7;}
+    .wrap{padding:0;}
+    section.card{box-shadow:none; break-inside:avoid; page-break-inside:avoid; margin-bottom:26px;}
+    h3{margin:26px 0 12px;}
+    .field{margin:16px 0;}
+    th,td{padding:9px 10px; line-height:1.6;}
+    /* 인쇄 시 입력칸이 내용 전체를 보여주도록: 잘림 방지
+       (height는 JS가 내용에 맞춰 인라인으로 지정 → 여기서 auto로 덮어쓰지 않음) */
+    textarea,input,select{
+      border:1px solid #bbb;
+      min-height:0 !important;
+      max-height:none !important;
+      overflow:visible !important;
+      white-space:pre-wrap !important;
+      word-break:break-word;
+      resize:none;
+    }
+    textarea{ break-inside:avoid; }
+    /* 입력값이 잘리지 않게 줄바꿈 허용 */
+    table{ table-layout:fixed; }
+    td, th{ word-break:break-word; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page">
+    <h1>BQML Internal Analyst Training v7 — 수강생 워크시트</h1>
+    <p>분석 질문을 모델링 질문과 액션 후보로 바꾸는 사고 연습. 정답 하나를 맞히는 문제가 아닙니다.</p>
+    <p>모든 threshold/flag는 자동 조치 기준이 아니라 <b>검토·실험·우선순위 후보 신호</b>로 표현합니다.</p>
+    <p>민감속성·가족상태·소득·직접 식별자·예측 시점 이후 정보는 feature에서 제외합니다.</p>
+  </header>
+
+  <div class="toolbar">
+    <button class="primary" onclick="saveNow()">💾 저장</button>
+    <button onclick="printPDF()">🖨️ 인쇄 / PDF</button>
+    <button onclick="exportText()">📄 텍스트로 내보내기</button>
+    <button onclick="clearAll()">🗑️ 전체 초기화</button>
+    <span class="save-state" id="saveState">입력하면 자동 저장됩니다.</span>
+  </div>
+
+  <!-- ========================= Worksheet 1 ========================= -->
+  <section class="card">
+    <h2>Worksheet 1. 분석 질문을 ML 문제로 바꾸기</h2>
+
+    <h3>1-1. 우리 업무 질문 쓰기</h3>
+    <div class="field"><label>업무 질문</label><textarea data-k="w1_1_q"></textarea></div>
+    <div class="field"><label>이 질문이 필요한 이유</label><textarea data-k="w1_1_why"></textarea></div>
+    <div class="field"><label>예측 결과를 사용할 의사결정</label><textarea data-k="w1_1_decision"></textarea></div>
+
+    <h3>1-2. ML 문제로 변환하기</h3>
+    <table>
+      <tr><th style="width:34%">항목</th><th>작성</th></tr>
+      <tr><td class="label">예측하려는 대상</td><td><textarea data-k="w1_2_target"></textarea></td></tr>
+      <tr><td class="label">맞히고 싶은 결과(label)</td><td><textarea data-k="w1_2_label"></textarea></td></tr>
+      <tr><td class="label">예측 시점</td><td><textarea data-k="w1_2_when"></textarea></td></tr>
+      <tr><td class="label">예측 기간(window)</td><td><textarea data-k="w1_2_window"></textarea></td></tr>
+      <tr><td class="label">모델 유형 후보</td><td>
+        <select data-k="w1_2_model">
+          <option value=""></option>
+          <option>regression</option><option>classification</option>
+          <option>clustering</option><option>forecasting</option>
+        </select></td></tr>
+      <tr><td class="label">결과 사용 방식</td><td>
+        <select data-k="w1_2_use">
+          <option value=""></option>
+          <option>검토</option><option>실험</option>
+          <option>우선순위</option><option>모니터링</option>
+        </select></td></tr>
+    </table>
+
+    <h3>1-3. 변수 후보 초안</h3>
+    <table>
+      <tr>
+        <th>변수 후보</th><th>행동/서비스 이용 신호인가?</th>
+        <th>예측 시점에 알 수 있는가?</th><th>제외 필요 여부</th>
+      </tr>
+      <tbody data-rows="w1_3" data-cols="4"></tbody>
+    </table>
+    <div class="add-row"><button onclick="addRow('w1_3',4)">+ 행 추가</button></div>
+  </section>
+
+  <!-- ========================= Worksheet 2 ========================= -->
+  <section class="card">
+    <h2>Worksheet 2. CREATE MODEL SQL 읽기</h2>
+    <div class="note">아래 항목을 기준으로 BQML SQL을 읽어봅니다.</div>
+    <table>
+      <tr><th style="width:38%">체크 항목</th><th>작성</th></tr>
+      <tr><td class="label">model_type</td><td><textarea data-k="w2_model_type"></textarea></td></tr>
+      <tr><td class="label">input_label_cols</td><td><textarea data-k="w2_input_label"></textarea></td></tr>
+      <tr><td class="label">feature 컬럼</td><td><textarea data-k="w2_feature"></textarea></td></tr>
+      <tr><td class="label">label 컬럼</td><td><textarea data-k="w2_label"></textarea></td></tr>
+      <tr><td class="label">제외한 컬럼</td><td><textarea data-k="w2_excluded"></textarea></td></tr>
+      <tr><td class="label">data_split_method</td><td><textarea data-k="w2_split"></textarea></td></tr>
+      <tr><td class="label">holdout/evaluation 방식</td><td><textarea data-k="w2_holdout"></textarea></td></tr>
+      <tr><td class="label">운영 적용 시 추가로 필요한 검증</td><td><textarea data-k="w2_ops"></textarea></td></tr>
+    </table>
+
+    <h3>data_split_method 생각해보기</h3>
+    <div class="field"><label>demo에서 <code>NO_SPLIT</code>을 쓰는 이유</label><textarea data-k="w2_q1"></textarea></div>
+    <div class="field"><label>실제 운영에서 <code>AUTO_SPLIT</code> 또는 별도 evaluation table이 필요한 이유</label><textarea data-k="w2_q2"></textarea></div>
+    <div class="field"><label>학습 데이터와 예측/평가 대상이 섞이면 생길 문제</label><textarea data-k="w2_q3"></textarea></div>
+  </section>
+
+  <!-- ========================= Worksheet 3 ========================= -->
+  <section class="card">
+    <h2>Worksheet 3. Evaluation metric 해석</h2>
+
+    <h3>3-1. 회귀 평가 지표</h3>
+    <table>
+      <tr><th style="width:12%">Metric</th><th style="width:33%">의미</th><th>우리 업무에서 해석</th></tr>
+      <tr><td class="label">MAE</td><td>평균 절대 오차</td><td><textarea data-k="w3_mae"></textarea></td></tr>
+      <tr><td class="label">MSE</td><td>평균 제곱 오차</td><td><textarea data-k="w3_mse"></textarea></td></tr>
+      <tr><td class="label">R²</td><td>설명력. R² = 1 - (SSE / SST) = 1 - (모델이 틀린 정도 / 데이터가 들쭉날쭉한 정도). 예: R²=0.72면 실제값 변동의 약 72%를 설명. 단, 높다고 무조건 좋은 모델은 아니며 과적합·데이터 누수·허용 오차를 함께 본다.</td><td><textarea data-k="w3_r2"></textarea></td></tr>
+    </table>
+    <div class="field"><label>예측 오차가 어느 정도면 의사결정에 허용 가능한가?</label><textarea data-k="w3_q1"></textarea></div>
+    <div class="field"><label>큰 오차가 특히 위험한 업무 상황은 무엇인가?</label><textarea data-k="w3_q2"></textarea></div>
+    <div class="field"><label>R²가 높아도 실제 업무에서 쓰기 어려운 경우는 무엇인가?</label><textarea data-k="w3_q3"></textarea></div>
+
+    <h3>3-2. 분류 평가 지표</h3>
+    <table>
+      <tr><th style="width:14%">Metric</th><th style="width:36%">의미</th><th>우선적으로 봐야 하는 상황</th></tr>
+      <tr><td class="label">accuracy</td><td>전체 정답률</td><td><textarea data-k="w3_acc"></textarea></td></tr>
+      <tr><td class="label">precision</td><td>찍은 대상이 실제 positive일 가능성</td><td><textarea data-k="w3_prec"></textarea></td></tr>
+      <tr><td class="label">recall</td><td>실제 positive를 놓치지 않는 정도</td><td><textarea data-k="w3_recall"></textarea></td></tr>
+      <tr><td class="label">f1_score</td><td>precision/recall 균형</td><td><textarea data-k="w3_f1"></textarea></td></tr>
+      <tr><td class="label">roc_auc</td><td>threshold 전반의 구분력</td><td><textarea data-k="w3_auc"></textarea></td></tr>
+    </table>
+
+    <h3>3-3. FP/FN 비용 비교</h3>
+    <table>
+      <tr><th style="width:14%">오류 유형</th><th>업무상 비용</th><th>줄이기 위해 우선 볼 지표</th></tr>
+      <tr><td class="label">FP</td><td><textarea data-k="w3_fp_cost"></textarea></td><td><textarea data-k="w3_fp_metric"></textarea></td></tr>
+      <tr><td class="label">FN</td><td><textarea data-k="w3_fn_cost"></textarea></td><td><textarea data-k="w3_fn_metric"></textarea></td></tr>
+    </table>
+  </section>
+
+  <!-- ========================= Worksheet 4 ========================= -->
+  <section class="card">
+    <h2>Worksheet 4. Feature Table 설계</h2>
+
+    <h3>4-1. 변수 유형 분류</h3>
+    <table>
+      <tr>
+        <th>변수</th><th class="center">categorical</th><th class="center">binary</th>
+        <th class="center">ordinal</th><th class="center">continuous</th>
+        <th class="center">derived</th><th class="center">target</th><th class="center">제외 필요</th>
+      </tr>
+      <tbody id="w4_1"></tbody>
+    </table>
+
+    <h3>4-2. Churn 예측용 feature 10개 설계</h3>
+    <table>
+      <tr>
+        <th>변수명</th><th>변수 유형</th><th>계산 방식</th>
+        <th>표현 방식<br>(raw/bucket/threshold/ratio)</th>
+        <th>예측에 도움 되는 이유</th><th>가능한 액션 후보</th><th>leakage 위험</th>
+      </tr>
+      <tbody data-rows="w4_2" data-cols="7" data-initial="10"></tbody>
+    </table>
+    <div class="add-row"><button onclick="addRow('w4_2',7)">+ 행 추가</button></div>
+
+    <h3>4-3. 제외해야 할 변수 점검</h3>
+    <table>
+      <tr><th style="width:34%">변수</th><th>제외 이유</th></tr>
+      <tr><td class="label">직접 식별자</td><td><textarea data-k="w4_3_id"></textarea></td></tr>
+      <tr><td class="label">민감속성</td><td><textarea data-k="w4_3_sensitive"></textarea></td></tr>
+      <tr><td class="label">가족상태/소득 등 부적절 속성</td><td><textarea data-k="w4_3_family"></textarea></td></tr>
+      <tr><td class="label">예측 시점 이후 정보</td><td><textarea data-k="w4_3_future"></textarea></td></tr>
+      <tr><td class="label">label과 거의 같은 정보</td><td><textarea data-k="w4_3_leak"></textarea></td></tr>
+    </table>
+  </section>
+
+  <!-- ========================= Worksheet 5 ========================= -->
+  <section class="card">
+    <h2>Worksheet 5. Prediction Result → 액션 우선순위</h2>
+    <div class="note">아래 segment/prediction result를 보고 액션 후보를 설계하세요.</div>
+    <table>
+      <tr>
+        <th>Segment</th><th>의미</th><th>액션 후보</th>
+        <th>바로 자동 실행해도 되는가?</th><th>실험/검토 설계</th>
+      </tr>
+      <tr>
+        <td class="label">dormant_risk</td><td>미접속/저활동 위험 후보 신호</td>
+        <td><textarea data-k="w5_dr_action"></textarea></td>
+        <td class="center warn">아니오</td>
+        <td><textarea data-k="w5_dr_exp"></textarea></td>
+      </tr>
+      <tr>
+        <td class="label">repeat_purchaser</td><td>반복 구매 행동 신호</td>
+        <td><textarea data-k="w5_rp_action"></textarea></td>
+        <td class="center warn">아니오</td>
+        <td><textarea data-k="w5_rp_exp"></textarea></td>
+      </tr>
+      <tr>
+        <td class="label">high_playtime_low_purchase</td><td>몰입은 높지만 구매 전환이 낮은 신호</td>
+        <td><textarea data-k="w5_hp_action"></textarea></td>
+        <td class="center warn">아니오</td>
+        <td><textarea data-k="w5_hp_exp"></textarea></td>
+      </tr>
+      <tr>
+        <td class="label">support_need_signal</td><td>지원 접점 증가 신호</td>
+        <td><textarea data-k="w5_sn_action"></textarea></td>
+        <td class="center warn">아니오</td>
+        <td><textarea data-k="w5_sn_exp"></textarea></td>
+      </tr>
+      <tr>
+        <td class="label">others</td><td>명확한 우선 신호 없음 (monitor only)</td>
+        <td><textarea data-k="w5_ot_action">monitor only</textarea></td>
+        <td class="center warn">아니오</td>
+        <td><textarea data-k="w5_ot_exp"></textarea></td>
+      </tr>
+    </table>
+
+    <h3>최종 정리</h3>
+    <div class="field"><label>우리 팀에서 바로 실험해 볼 예측 질문 1개</label><textarea data-k="w5_final_q"></textarea></div>
+    <div class="field"><label>이 질문의 label</label><textarea data-k="w5_final_label"></textarea></div>
+    <div class="field"><label>사용할 수 있는 행동 기반 feature 5개</label><textarea data-k="w5_final_features"></textarea></div>
+    <div class="field"><label>제외해야 할 변수</label><textarea data-k="w5_final_excluded"></textarea></div>
+    <div class="field"><label>예측 결과를 연결할 액션 후보</label><textarea data-k="w5_final_action"></textarea></div>
+  </section>
+
+  <footer>BQML Internal Analyst Training v7 · 입력 내용은 이 브라우저에 자동 저장됩니다.</footer>
+</div>
+
+<script>
+const STORE = "bqml_worksheet_v7";
+
+/* ---------- 동적 행 (변수 후보 / feature 10개) ---------- */
+function makeRow(prefix, cols, idx){
+  const tr = document.createElement("tr");
+  for(let c=0;c<cols;c++){
+    const td = document.createElement("td");
+    const ta = document.createElement("textarea");
+    ta.dataset.k = `${prefix}_r${idx}_c${c}`;
+    td.appendChild(ta);
+    tr.appendChild(td);
+  }
+  return tr;
+}
+function addRow(prefix, cols){
+  const tbody = document.querySelector(`[data-rows="${prefix}"]`);
+  const idx = tbody.children.length;
+  tbody.appendChild(makeRow(prefix, cols, idx));
+  bindInputs();
+}
+
+/* 4-1 고정 변수 목록 */
+const w4vars = ["device_type","login_count_7d","total_playtime_minutes",
+  "purchase_count_30d","days_since_last_login","completed_tutorial","churned"];
+const w4cols = ["categorical","binary","ordinal","continuous","derived","target","exclude"];
+function buildW4_1(){
+  const tbody = document.getElementById("w4_1");
+  w4vars.forEach(v=>{
+    const tr=document.createElement("tr");
+    const tdv=document.createElement("td");
+    tdv.className="label"; tdv.textContent=v; tr.appendChild(tdv);
+    w4cols.forEach(col=>{
+      const td=document.createElement("td"); td.className="checkcell";
+      const cb=document.createElement("input"); cb.type="checkbox";
+      cb.dataset.k=`w4_1_${v}_${col}`;
+      td.appendChild(cb); tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+/* 동적 tbody 초기화 */
+function initDynamic(){
+  document.querySelectorAll("[data-rows]").forEach(tbody=>{
+    const prefix=tbody.dataset.rows;
+    const cols=+tbody.dataset.cols;
+    const initial=+(tbody.dataset.initial||3);
+    for(let i=0;i<initial;i++) tbody.appendChild(makeRow(prefix,cols,i));
+  });
+}
+
+/* ---------- 저장 / 로드 ---------- */
+let saveTimer=null;
+function collect(){
+  const data={};
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    data[el.dataset.k] = el.type==="checkbox" ? el.checked : el.value;
+  });
+  return data;
+}
+function saveNow(){
+  localStorage.setItem(STORE, JSON.stringify(collect()));
+  flash("저장됨 ✓ " + new Date().toLocaleTimeString());
+}
+function autoSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    localStorage.setItem(STORE, JSON.stringify(collect()));
+    flash("자동 저장됨 · " + new Date().toLocaleTimeString());
+  },500);
+}
+function flash(msg){ document.getElementById("saveState").textContent=msg; }
+function load(){
+  const raw=localStorage.getItem(STORE);
+  if(!raw) return;
+  let data; try{data=JSON.parse(raw);}catch(e){return;}
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    if(!(el.dataset.k in data)) return;
+    if(el.type==="checkbox") el.checked=data[el.dataset.k];
+    else el.value=data[el.dataset.k];
+  });
+}
+/* 입력 중 칸 높이를 내용에 맞춰 자동으로 늘림 */
+function autoGrow(el){
+  if(el.tagName!=="TEXTAREA") return;
+  el.style.height="auto";
+  el.style.height=(el.scrollHeight+2)+"px";
+}
+function bindInputs(){
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    if(el._bound) return; el._bound=true;
+    el.addEventListener("input", ()=>{ autoGrow(el); autoSave(); });
+    el.addEventListener("change", autoSave);
+    autoGrow(el);
+  });
+}
+
+/* 모든 입력칸을 내용 전체 높이로 펼침 */
+function expandAll(){
+  document.querySelectorAll("textarea").forEach(t=>{
+    t.style.height="auto";
+    t.style.height=t.scrollHeight+"px";
+  });
+}
+/* 인쇄 버튼: 펼친 직후 바로 인쇄 (이벤트 타이밍에 의존하지 않음) */
+function printPDF(){
+  expandAll();
+  setTimeout(()=>window.print(), 60);
+}
+/* Ctrl+P 등으로 직접 인쇄할 때도 대비 */
+window.addEventListener("beforeprint", expandAll);
+window.addEventListener("afterprint", ()=>{
+  document.querySelectorAll("textarea").forEach(t=>{
+    t.style.height = t.dataset._h || "";
+    autoGrow(t);
+  });
+});
+function clearAll(){
+  if(!confirm("입력한 모든 내용을 지울까요? 되돌릴 수 없습니다.")) return;
+  localStorage.removeItem(STORE);
+  location.reload();
+}
+
+/* ---------- 텍스트 내보내기 ---------- */
+function exportText(){
+  let out="BQML Internal Analyst Training v7 — 수강생 워크시트\n";
+  out+="작성일: "+new Date().toLocaleString()+"\n";
+  out+="="+"=".repeat(58)+"\n\n";
+  document.querySelectorAll("section.card").forEach(sec=>{
+    out+="■ "+sec.querySelector("h2").textContent.trim()+"\n";
+    sec.querySelectorAll(".field").forEach(f=>{
+      const lab=f.querySelector("label");
+      const inp=f.querySelector("[data-k]");
+      if(lab&&inp&&inp.value.trim()) out+="  · "+lab.textContent.trim()+": "+inp.value.trim()+"\n";
+    });
+    sec.querySelectorAll("table").forEach(tb=>{
+      tb.querySelectorAll("tr").forEach(tr=>{
+        const labelCell=tr.querySelector("td.label");
+        const inputs=[...tr.querySelectorAll("[data-k]")];
+        const filled=inputs.filter(i=>i.type==="checkbox"?i.checked:i.value.trim());
+        if(!filled.length) return;
+        const vals=inputs.map(i=>i.type==="checkbox"?(i.checked?"✓":""):i.value.trim());
+        const pref=labelCell?"  ["+labelCell.textContent.trim()+"] ":"  - ";
+        out+=pref+vals.filter(Boolean).join(" | ")+"\n";
+      });
+    });
+    out+="\n";
+  });
+  const blob=new Blob([out],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="BQML_워크시트_작성본.txt";
+  a.click();
+}
+
+/* ---------- init ---------- */
+buildW4_1();
+initDynamic();
+load();
+bindInputs();
+</script>
+</body>
+</html>
