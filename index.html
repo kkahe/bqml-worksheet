@@ -155,7 +155,7 @@
         <th>변수 후보</th><th>행동/서비스 이용 신호인가?</th>
         <th>예측 시점에 알 수 있는가?</th><th>제외 필요 여부</th>
       </tr>
-      <tbody data-rows="w1_3" data-cols="4"></tbody>
+      <tbody data-rows="w1_3" data-cols="4" data-initial="12"></tbody>
     </table>
     <div class="add-row"><button onclick="addRow('w1_3',4)">+ 행 추가</button></div>
   </section>
@@ -236,7 +236,7 @@
         <th>표현 방식<br>(raw/bucket/threshold/ratio)</th>
         <th>예측에 도움 되는 이유</th><th>가능한 액션 후보</th><th>leakage 위험</th>
       </tr>
-      <tbody data-rows="w4_2" data-cols="7" data-initial="10"></tbody>
+      <tbody data-rows="w4_2" data-cols="7" data-initial="12"></tbody>
     </table>
     <div class="add-row"><button onclick="addRow('w4_2',7)">+ 행 추가</button></div>
 
@@ -459,9 +459,116 @@ function exportText(){
   a.click();
 }
 
+/* ---------- 예시 답안 (Mixpanel Churn 예측) ---------- */
+const SEED = {
+  // 1-1
+  w1_1_q:"현재 유료 Mixpanel 고객 중 다음 갱신(90일 이내)에 해지(또는 다운그레이드)할 가능성이 높은 계정은 어디인가?",
+  w1_1_why:"B2B SaaS는 신규 획득보다 기존 고객 유지(NRR)가 매출에 더 큰 영향을 주는데, CS팀이 위험 징후를 사후에 인지하는 경우가 많음. 어떤 계정에 CSM 리소스를 선제 투입할지 일관된 기준이 필요함.",
+  w1_1_decision:"이탈 위험 점수가 높은 계정을 CSM 선제 점검/헬스체크 큐에 우선 배치. 자동 조치가 아니라 사람이 개입할 우선순위 신호로 사용.",
+  // 1-2
+  w1_2_target:"현재 활성 유료 계정(account) 단위. 개별 seat가 아니라 계약 주체인 회사/워크스페이스 기준.",
+  w1_2_label:"향후 정해진 기간 내 해지 발생 여부 (1=churn, 0=유지). 1차는 완전 해지만 label로, 다운그레이드는 별도 실험으로 분리.",
+  w1_2_when:"갱신일 기준 N일 전(예: 90일 전) 또는 정기 스코어링 시점. 그 시점까지 알 수 있는 정보만 feature로 사용(이후 정보는 누수).",
+  w1_2_window:"예측 시점부터 다음 90일(또는 다음 갱신 사이클) 안에 churn이 일어나는지. B2B는 갱신 주기에 맞춰 잡음.",
+  w1_2_model:"classification",
+  w1_2_use:"우선순위",
+  // 1-3 변수 후보
+  w1_3_r0_c0:"query_run_count_30d", w1_3_r0_c1:"O", w1_3_r0_c2:"O", w1_3_r0_c3:"사용",
+  w1_3_r1_c0:"active_to_licensed_ratio", w1_3_r1_c1:"O", w1_3_r1_c2:"O", w1_3_r1_c3:"사용",
+  w1_3_r2_c0:"active_users_30d", w1_3_r2_c1:"O", w1_3_r2_c2:"O", w1_3_r2_c3:"사용",
+  w1_3_r3_c0:"days_since_last_query", w1_3_r3_c1:"O", w1_3_r3_c2:"O", w1_3_r3_c3:"사용(시점 주의)",
+  w1_3_r4_c0:"event_volume_trend_90d", w1_3_r4_c1:"O", w1_3_r4_c2:"O", w1_3_r4_c3:"사용",
+  w1_3_r5_c0:"support_ticket_trend", w1_3_r5_c1:"O", w1_3_r5_c2:"O", w1_3_r5_c3:"사용",
+  w1_3_r6_c0:"ai_feature_usage_30d", w1_3_r6_c1:"O", w1_3_r6_c2:"O", w1_3_r6_c3:"사용",
+  w1_3_r7_c0:"tenure_months", w1_3_r7_c1:"△ (계정 속성)", w1_3_r7_c2:"O", w1_3_r7_c3:"사용",
+  w1_3_r8_c0:"renewal_date", w1_3_r8_c1:"X", w1_3_r8_c2:"O", w1_3_r8_c3:"제외 — label·시점 정의용(feature로 넣으면 누수)",
+  w1_3_r9_c0:"churn_reason", w1_3_r9_c1:"X", w1_3_r9_c2:"X (결과 이후 생성)", w1_3_r9_c3:"제외 — label과 동일 정보",
+  w1_3_r10_c0:"담당자 이메일/이름", w1_3_r10_c1:"X", w1_3_r10_c2:"O", w1_3_r10_c3:"제외 — 직접 식별자",
+  w1_3_r11_c0:"담당자 가족상태/소득", w1_3_r11_c1:"X", w1_3_r11_c2:"O", w1_3_r11_c3:"제외 — 민감·부적절 속성",
+  // Worksheet 2
+  w2_model_type:"LOGISTIC_REG (베이스라인). 성능 부족 시 BOOSTED_TREE_CLASSIFIER와 비교.",
+  w2_input_label:"['churned']",
+  w2_feature:"query_run_count_30d, dashboard_view_count_30d, advanced_report_usage, ai_feature_usage_30d, active_users_30d, active_to_licensed_ratio, has_non_analyst_users, days_since_last_query, event_volume_trend_90d, support_ticket_count_90d, support_ticket_trend, negative_ticket_ratio, integration_healthy, onboarding_completed, tenure_months, plan_tier, company_size_employees, industry",
+  w2_label:"churned (1 = 예측 시점 이후 90일 내 해지, 0 = 유지)",
+  w2_excluded:"account_id/company_name(식별자, 키로만), renewal_date·cancellation_request_date·churn_reason·downgrade_flag(누수/결과), 담당자 이름·이메일(직접 식별자), 담당자 나이·성별·가족상태·소득(민감·부적절).",
+  w2_split:"운영: AUTO_SPLIT (또는 RANDOM, EVAL_FRACTION=0.2). demo/실습에서만 NO_SPLIT.",
+  w2_holdout:"단순 random split보다 시간 기반 분리(out-of-time) 권장. ML.EVALUATE로 precision/recall/roc_auc 확인. 같은 계정이 train/eval에 동시에 들어가지 않게 분리.",
+  w2_ops:"① 누수 재점검 ② 클래스 불균형 처리(recall·PR곡선 중심) ③ 시간 안정성(분기 코호트) ④ 세그먼트별 성능 편차 ⑤ 조치 효과 A/B ⑥ 정기 재학습·드리프트 모니터링.",
+  w2_q1:"데이터가 적고 목적이 성능 측정이 아니라 문법·파이프라인 확인이라서. 전부 학습에 써서 모델 생성만 빠르게 확인.",
+  w2_q2:"학습에 안 쓴 데이터로 평가해야 실제 예측 성능을 알 수 있음. NO_SPLIT은 본 문제를 다시 푸는 것이라 성능 과대평가.",
+  w2_q3:"모델이 외운 정답을 다시 맞히는 것 → 지표가 비현실적으로 높고 운영에서 급락. churn은 같은 계정이 여러 시점 레코드를 가져 무작위 분리 시 누수.",
+  // Worksheet 3
+  w3_mae:"예측이 평균 며칠/얼마만큼 빗나가는가. 단위 그대로라 해석 쉬움. CSM이 허용 오차를 직관적으로 판단하기 좋음.",
+  w3_mse:"큰 오차에 제곱 페널티. 가끔 크게 빗나가는 걸 특히 싫어할 때(대형 계정 큰 오차 위험).",
+  w3_r2:"사용량 변동을 모델이 얼마나 설명하나. 단, 누수·과적합·중요 구간 오차를 함께 확인.",
+  w3_q1:"CSM 개입 결정을 바꾸지 않는 범위. 의사결정 임계값보다 작은 오차면 허용.",
+  w3_q2:"매출 비중 큰 대형 계정을 '안전'으로 크게 오판하는 경우.",
+  w3_q3:"누수로 부풀려진 경우, 중요한 위험 구간에서만 오차 큰 경우, 미래엔 안 맞는 경우.",
+  w3_acc:"churn에선 함정. 이탈 5%면 전부 '유지'로 찍어도 95%. 불균형 데이터라 단독 사용 금지.",
+  w3_prec:"CSM 리소스가 한정돼 헛걸음을 줄이고 싶을 때(진짜 위험만 정밀하게).",
+  w3_recall:"이탈 하나가 치명적일 때(대형 계정). 놓친 이탈=회복 못한 매출 → churn은 보통 recall 중시.",
+  w3_f1:"precision·recall 둘 다 챙겨야 할 때, 모델 간 단일 비교 지표로.",
+  w3_auc:"threshold 정하기 전 모델 자체의 변별력 비교. 불균형 심하면 PR-AUC도 함께.",
+  w3_fp_cost:"멀쩡한 계정에 불필요하게 CSM 시간 투입(리소스 낭비), 과한 개입이 고객을 귀찮게.",
+  w3_fp_metric:"precision ↑ (오탐 줄이기)",
+  w3_fn_cost:"이탈을 놓침 → 갱신 매출 상실, 회복 거의 불가. B2B는 단가 커서 손실 큼.",
+  w3_fn_metric:"recall ↑ (놓침 줄이기)",
+  // 4-1 체크박스
+  w4_1_device_type_categorical:true,
+  w4_1_login_count_7d_continuous:true, w4_1_login_count_7d_derived:true,
+  w4_1_total_playtime_minutes_continuous:true,
+  w4_1_purchase_count_30d_continuous:true, w4_1_purchase_count_30d_derived:true,
+  w4_1_days_since_last_login_continuous:true, w4_1_days_since_last_login_derived:true,
+  w4_1_completed_tutorial_binary:true,
+  w4_1_churned_binary:true, w4_1_churned_target:true,
+  // 4-2 feature 12개
+  w4_2_r0_c0:"query_run_count_30d", w4_2_r0_c1:"continuous/derived", w4_2_r0_c2:"예측 시점 이전 30일 쿼리·리포트 실행 수(계정 합)", w4_2_r0_c3:"bucket (0 / 1–10 / 11+)", w4_2_r0_c4:"실제 사용 핵심 지표. 급감=강한 이탈 전조", w4_2_r0_c5:"사용 저조 계정 CSM 활용 코칭", w4_2_r0_c6:"낮음(시점 이전 집계면 안전)",
+  w4_2_r1_c0:"active_to_licensed_ratio", w4_2_r1_c1:"continuous/derived", w4_2_r1_c2:"활성 사용자 ÷ 구매 seat", w4_2_r1_c3:"ratio", w4_2_r1_c4:"좌석 활용 낮으면 갱신 정당화 어려움", w4_2_r1_c5:"미활성 seat 온보딩 캠페인", w4_2_r1_c6:"낮음",
+  w4_2_r2_c0:"active_users_30d", w4_2_r2_c1:"continuous/derived", w4_2_r2_c2:"30일 내 활동한 고유 구성원 수", w4_2_r2_c3:"bucket (1 / 2–5 / 6+)", w4_2_r2_c4:"1명만 쓰면 동반 이탈 위험", w4_2_r2_c5:"조직 내 확산·추가 교육", w4_2_r2_c6:"낮음",
+  w4_2_r3_c0:"has_non_analyst_users", w4_2_r3_c1:"binary", w4_2_r3_c2:"PM·마케터 등 분석가 외 역할 사용 여부", w4_2_r3_c3:"binary", w4_2_r3_c4:"조직 침투도=lock-in", w4_2_r3_c5:"부서 확장 유스케이스 발굴", w4_2_r3_c6:"낮음",
+  w4_2_r4_c0:"advanced_report_usage", w4_2_r4_c1:"binary", w4_2_r4_c2:"Funnel/Retention 등 고급 기능 사용 여부", w4_2_r4_c3:"binary", w4_2_r4_c4:"심화 활용=정착. 단순 조회만이면 대체 쉬움", w4_2_r4_c5:"고급 기능 사용법 워크숍", w4_2_r4_c6:"낮음",
+  w4_2_r5_c0:"ai_feature_usage_30d", w4_2_r5_c1:"continuous/derived", w4_2_r5_c2:"30일 내 AI 분석 기능 사용 횟수", w4_2_r5_c3:"threshold (사용/미사용)", w4_2_r5_c4:"신기능까지 쓰면 투자·정착 신호", w4_2_r5_c5:"미사용 계정에 AI 기능 소개", w4_2_r5_c6:"낮음(도입 초기 표본 적으면 신호 약함)",
+  w4_2_r6_c0:"days_since_last_query", w4_2_r6_c1:"continuous/derived", w4_2_r6_c2:"마지막 분석 실행 후 경과일", w4_2_r6_c3:"bucket (≤7 / 8–30 / 31+)", w4_2_r6_c4:"휴면 상태 직접 측정", w4_2_r6_c5:"31일+ 계정 재참여 넛지", w4_2_r6_c6:"⚠️ 중간 — 짧은 윈도우면 해지 직전 중단 혼입",
+  w4_2_r7_c0:"event_volume_trend_90d", w4_2_r7_c1:"continuous/derived", w4_2_r7_c2:"최근 90일 이벤트 수집량 증감율", w4_2_r7_c3:"ratio (전기 대비)", w4_2_r7_c4:"연동량 감소=이탈 전조", w4_2_r7_c5:"연동 점검·기술 지원", w4_2_r7_c6:"⚠️ 중간 — 해지 후 차단 구간 제외",
+  w4_2_r8_c0:"support_ticket_trend", w4_2_r8_c1:"continuous/derived", w4_2_r8_c2:"최근 티켓 수 ÷ 직전 동기간", w4_2_r8_c3:"ratio", w4_2_r8_c4:"급증=어려움 겪는 중. 추세가 의미", w4_2_r8_c5:"급증 계정 선제 헬스체크", w4_2_r8_c6:"낮음",
+  w4_2_r9_c0:"negative_ticket_ratio", w4_2_r9_c1:"continuous/derived", w4_2_r9_c2:"불만·장애 티켓 ÷ 전체 티켓", w4_2_r9_c3:"ratio", w4_2_r9_c4:"불만 비율↑=만족도 저하", w4_2_r9_c5:"CS 에스컬레이션 우선 처리", w4_2_r9_c6:"⚠️ 중간 — 티켓 분류 시점 확인",
+  w4_2_r10_c0:"tenure_months", w4_2_r10_c1:"ordinal/derived", w4_2_r10_c2:"(예측 시점 − 최초 계약일) ÷ 30, 개월", w4_2_r10_c3:"bucket (0–6/7–12/13–24/25+)", w4_2_r10_c4:"초기 이탈 위험 높고 비선형(U자)", w4_2_r10_c5:"신규(0–6개월) 계정 온보딩 집중 점검", w4_2_r10_c6:"낮음(계약 종료일 사용 금지)",
+  w4_2_r11_c0:"plan_tier", w4_2_r11_c1:"categorical (서열 있으면 ordinal)", w4_2_r11_c2:"예측 시점의 구독 요금제 등급", w4_2_r11_c3:"one-hot 또는 ordinal", w4_2_r11_c4:"등급별 이탈 양상이 다름", w4_2_r11_c5:"하위: 가치 입증 / 상위: 전담 CSM 리텐션", w4_2_r11_c6:"⚠️ 중간 — 예측 시점 등급 사용(직전 변경은 누수)",
+  // 4-3
+  w4_3_id:"account_id·company_name·담당자 이름·이메일 — 예측력 없고 식별 정보. 조인 키로만 사용.",
+  w4_3_sensitive:"담당자 성별·연령·국적·건강 등 — churn과 인과 없고 윤리·법적 리스크. feature 금지.",
+  w4_3_family:"담당자 개인 가족상태·연봉·소득 — 업무 무관·부적절. 회사 규모(employees)는 가능하나 개인 속성은 제외.",
+  w4_3_future:"renewal_date 이후 사용량, cancellation_request_date, 해지 후 연동 차단 로그 — 예측 시점엔 알 수 없는 미래 정보(누수).",
+  w4_3_leak:"churn_reason, downgrade_flag, contract_end_executed — 사실상 정답을 그대로 알려주는 값.",
+  // Worksheet 5
+  w5_dr_action:"CSM이 우선 연락해 사용 중단 원인 파악 → 재참여(활용 코칭·연동 점검).",
+  w5_dr_exp:"위험 계정을 무작위로 개입군/대조군 분리 → 90일 뒤 갱신율 비교. 개입군이 유의하게 높으면 확대.",
+  w5_rp_action:"업셀/크로스셀 제안, 사례 인터뷰·레퍼런스 요청, 전담 케어.",
+  w5_rp_exp:"업셀 제안 군 vs 대조군의 확장 매출(NRR)·만족도 비교. 과한 영업 역효과 점검.",
+  w5_hp_action:"활용도에 맞는 상위 기능·플랜 가치 안내, 추가 유스케이스 발굴.",
+  w5_hp_exp:"가치 안내 A/B → 전환율·이탈율 동시 관찰. 압박 과했는지 확인.",
+  w5_sn_action:"CS 선제 헬스체크, 에스컬레이션 우선 처리, 교육 세션 제안.",
+  w5_sn_exp:"선제 케어 군 vs 일반 대응 군의 티켓 해소 시간·만족도·갱신율 비교.",
+  w5_ot_action:"monitor only (정기 모니터링만, 별도 개입 X).",
+  w5_ot_exp:"분기별 위험 신호 발생률 추적 → 새 패턴 보이면 세그먼트 재정의 검토.",
+  w5_final_q:"현재 유료 Mixpanel 계정 중, 다음 갱신(90일 이내)에 해지할 가능성이 높은 계정은 어디인가?",
+  w5_final_label:"churned (1=예측 시점 이후 90일 내 해지, 0=유지) — 계정 단위 이진값.",
+  w5_final_features:"1) query_run_count_30d  2) active_to_licensed_ratio  3) days_since_last_query  4) event_volume_trend_90d  5) support_ticket_trend",
+  w5_final_excluded:"직접 식별자(account_id·담당자 이메일), 민감·개인 속성(나이·성별·가족상태·소득), 예측 시점 이후 정보(cancellation_request_date·갱신 후 사용량), label과 거의 같은 정보(churn_reason·downgrade_flag).",
+  w5_final_action:"위험 점수 상위 계정을 CSM 선제 점검 큐에 우선 배치 → 원인 파악·온보딩/활용 코칭·연동 점검. 우선순위 신호로만 쓰고 조치는 사람이 판단, 효과는 A/B로 검증."
+};
+function applySeed(){
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    if(!(el.dataset.k in SEED)) return;
+    if(el.type==="checkbox") el.checked=!!SEED[el.dataset.k];
+    else el.value=SEED[el.dataset.k];
+  });
+}
+
 /* ---------- init ---------- */
 buildW4_1();
 initDynamic();
+if(!localStorage.getItem(STORE)) applySeed();   // 저장된 입력이 없으면 예시 답안 표시
 load();
 bindInputs();
 </script>
